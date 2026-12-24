@@ -22,10 +22,11 @@ test("calculateJobTotals computes parts, labor, discount, and tax accurately", (
   assert.equal(totals.grandTotal, 220);
 });
 
-test("signSession and verifySession reject tampered and expired tokens", () => {
+test("signSession and verifySession reject tampered, expired, and malformed tokens", () => {
   const validToken = signSession({
     userId: "user_123",
     role: "ADMIN",
+    tv: 1,
     exp: Date.now() + 60_000,
   });
 
@@ -33,6 +34,7 @@ test("signSession and verifySession reject tampered and expired tokens", () => {
   assert.ok(verified);
   assert.equal(verified.userId, "user_123");
   assert.equal(verified.role, "ADMIN");
+  assert.equal(verified.tv, 1);
 
   const tampered = validToken.slice(0, -3) + "xyz";
   assert.equal(verifySession(tampered), null);
@@ -40,6 +42,7 @@ test("signSession and verifySession reject tampered and expired tokens", () => {
   const expiredToken = signSession({
     userId: "user_123",
     role: "ADMIN",
+    tv: 1,
     exp: Date.now() - 1000,
   });
   assert.equal(verifySession(expiredToken), null);
@@ -48,6 +51,7 @@ test("signSession and verifySession reject tampered and expired tokens", () => {
   const malformedPayload = signSession({
     userId: 123 as unknown as string,
     role: "ADMIN",
+    tv: "bad" as unknown as number,
     exp: "never" as unknown as number,
   });
   assert.equal(verifySession(malformedPayload), null);

@@ -16,6 +16,7 @@ model User {
   specialty    String?
   phone        String?
   active       Boolean   @default(true)
+  tokenVersion Int       @default(1)
   createdAt    DateTime  @default(now())
   assignedJobs JobCard[] @relation("MechanicJobs")
 }

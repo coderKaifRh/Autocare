@@ -1,5 +1,5 @@
 import crypto from "crypto";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { prisma } from "./prisma";
 
@@ -27,6 +27,7 @@ function getSecret(): string {
 export interface SessionPayload {
   userId: string;
   role: string;
+  tv: number;
   exp: number;
 }
 
@@ -57,6 +58,8 @@ export function verifySession(token: string): SessionPayload | null {
     if (
       typeof parsed.userId !== "string" ||
       typeof parsed.role !== "string" ||
+      typeof parsed.tv !== "number" ||
+      !Number.isFinite(parsed.tv) ||
       typeof parsed.exp !== "number" ||
       !Number.isFinite(parsed.exp)
     ) {
@@ -87,14 +90,46 @@ export async function getSessionUser() {
       specialty: true,
       phone: true,
       active: true,
+      tokenVersion: true,
     },
   });
 
-  if (!user || !user.active) return null;
+  if (!user || !user.active || user.tokenVersion !== payload.tv) return null;
   return user;
 }
 
+export async function verifyCsrfOrigin(): Promise<boolean> {
+  try {
+    const hdrs = await headers();
+    const origin = hdrs.get("origin");
+    if (!origin) return true; // Same-origin/non-browser requests without Origin header
+    const originHost = new URL(origin).host;
+    const host = hdrs.get("x-forwarded-host") || hdrs.get("host");
+    if (host && originHost === host) return true;
+    if (process.env.APP_BASE_URL) {
+      try {
+        if (new URL(process.env.APP_BASE_URL).host === originHost) return true;
+      } catch {
+        // ignore invalid APP_BASE_URL
+      }
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
 export async function requireRole(allowedRoles?: string[]) {
+  if (!(await verifyCsrfOrigin())) {
+    return {
+      user: null,
+      errorResponse: NextResponse.json(
+        { error: "Forbidden: invalid request origin" },
+        { status: 403 }
+      ),
+    };
+  }
+
   const user = await getSessionUser();
   if (!user) {
     return {

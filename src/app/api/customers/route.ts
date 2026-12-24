@@ -3,28 +3,39 @@ import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/auth";
 
 export async function GET(req: NextRequest) {
-  const { errorResponse } = await requireRole(["ADMIN", "ADVISOR", "MECHANIC"]);
-  if (errorResponse) return errorResponse;
+  const { user, errorResponse } = await requireRole(["ADMIN", "ADVISOR", "MECHANIC"]);
+  if (errorResponse || !user) return errorResponse;
 
   const { searchParams } = new URL(req.url);
   const q = searchParams.get("q")?.trim();
 
+  const searchFilter = q
+    ? {
+        OR: [
+          { name: { contains: q } },
+          { phone: { contains: q } },
+          { email: { contains: q } },
+          { vehicles: { some: { plateNumber: { contains: q } } } },
+        ],
+      }
+    : {};
+
+  const mechanicScope =
+    user.role === "MECHANIC"
+      ? { jobCards: { some: { mechanicId: user.id } } }
+      : {};
+
   const customers = await prisma.customer.findMany({
-    where: q
-      ? {
-          OR: [
-            { name: { contains: q } },
-            { phone: { contains: q } },
-            { email: { contains: q } },
-            { vehicles: { some: { plateNumber: { contains: q } } } },
-          ],
-        }
-      : undefined,
+    where: {
+      ...searchFilter,
+      ...mechanicScope,
+    },
     include: {
       vehicles: {
         orderBy: { createdAt: "desc" },
       },
       jobCards: {
+        where: user.role === "MECHANIC" ? { mechanicId: user.id } : undefined,
         orderBy: { checkedInAt: "desc" },
         take: 10,
         include: {

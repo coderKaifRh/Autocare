@@ -31,7 +31,7 @@ export async function POST(
     const body = await req.json();
     const { type, partId, description, quantity, unitPrice } = body;
     const qty = Number(quantity);
-    const price = Number(unitPrice);
+    let price = Number(unitPrice);
     if (
       !VALID_ITEM_TYPES.has(type) ||
       !description?.trim() ||
@@ -44,6 +44,26 @@ export async function POST(
         { error: "Valid type, description, positive quantity, and non-negative unit price are required" },
         { status: 400 }
       );
+    }
+
+    // Only ADMIN/ADVISOR may override unit prices; MECHANIC uses catalog/shop rates
+    if (user.role === "MECHANIC") {
+      if (type === "PART" && partId) {
+        const part = await prisma.part.findUnique({
+          where: { id: partId },
+          select: { sellPrice: true },
+        });
+        if (!part) {
+          return NextResponse.json({ error: "Selected part not found" }, { status: 404 });
+        }
+        price = part.sellPrice;
+      } else {
+        const settings = await prisma.workshopSettings.findUnique({
+          where: { id: "default" },
+          select: { laborHourlyRate: true },
+        });
+        price = settings?.laborHourlyRate ?? 85;
+      }
     }
 
     const item = await addJobLineItem({

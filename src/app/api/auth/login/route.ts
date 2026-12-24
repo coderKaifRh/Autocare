@@ -56,7 +56,8 @@ export async function POST(req: NextRequest) {
     const token = signSession({
       userId: user.id,
       role: user.role,
-      exp: Date.now() + 7 * 24 * 60 * 60 * 1000,
+      tv: user.tokenVersion,
+      exp: Date.now() + 24 * 60 * 60 * 1000, // 24h session
     });
 
     const res = NextResponse.json({
@@ -74,7 +75,7 @@ export async function POST(req: NextRequest) {
       sameSite: "lax",
       secure: process.env.NODE_ENV === "production",
       path: "/",
-      maxAge: 7 * 24 * 60 * 60,
+      maxAge: 24 * 60 * 60,
     });
 
     return res;
