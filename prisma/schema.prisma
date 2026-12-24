@@ -1,0 +1,160 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String    @id @default(cuid())
+  name         String
+  email        String    @unique
+  passwordHash String
+  role         String    @default("MECHANIC") // ADMIN | ADVISOR | MECHANIC
+  specialty    String?
+  phone        String?
+  active       Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  assignedJobs JobCard[] @relation("MechanicJobs")
+}
+
+model Customer {
+  id            String            @id @default(cuid())
+  name          String
+  phone         String
+  whatsappOptIn Boolean           @default(true)
+  smsOptIn      Boolean           @default(true)
+  email         String?
+  address       String?
+  notes         String?
+  createdAt     DateTime          @default(now())
+  vehicles      Vehicle[]
+  jobCards      JobCard[]
+  notifications NotificationLog[]
+
+  @@index([phone])
+  @@index([name])
+}
+
+model Vehicle {
+  id                 String    @id @default(cuid())
+  customerId         String
+  customer           Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  plateNumber        String    @unique
+  vin                String?
+  make               String
+  model              String
+  year               Int
+  color              String?
+  mileage            Int       @default(0)
+  fuelType           String    @default("Petrol")
+  nextServiceDate    DateTime?
+  nextServiceMileage Int?
+  createdAt          DateTime  @default(now())
+  jobCards           JobCard[]
+}
+
+model Bay {
+  id       String    @id @default(cuid())
+  name     String    @unique
+  type     String    @default("GENERAL") // GENERAL | DIAGNOSTIC | ALIGNMENT | DETAILING
+  isActive Boolean   @default(true)
+  jobCards JobCard[]
+}
+
+model Part {
+  id              String        @id @default(cuid())
+  sku             String        @unique
+  name            String
+  category        String
+  brand           String?
+  quantityInStock Int           @default(0)
+  minStockLevel   Int           @default(5)
+  costPrice       Float
+  sellPrice       Float
+  locationBin     String?
+  supplierName    String?
+  updatedAt       DateTime      @updatedAt
+  lineItems       JobLineItem[]
+}
+
+model JobCard {
+  id              String            @id @default(cuid())
+  jobNumber       String            @unique
+  customerId      String
+  customer        Customer          @relation(fields: [customerId], references: [id])
+  vehicleId       String
+  vehicle         Vehicle           @relation(fields: [vehicleId], references: [id])
+  mechanicId      String?
+  mechanic        User?             @relation("MechanicJobs", fields: [mechanicId], references: [id])
+  bayId           String?
+  bay             Bay?              @relation(fields: [bayId], references: [id])
+  status          String            @default("CHECKED_IN") // CHECKED_IN | DIAGNOSING | AWAITING_APPROVAL | IN_PROGRESS | READY | COMPLETED | CANCELLED
+  priority        String            @default("NORMAL") // NORMAL | URGENT
+  complaint       String
+  diagnosisNotes  String?
+  odometerIn      Int               @default(0)
+  estimatedHours  Float             @default(1.0)
+  actualHours     Float             @default(0)
+  taxRate         Float             @default(10.0)
+  discountAmount  Float             @default(0)
+  paymentStatus   String            @default("UNPAID") // UNPAID | PARTIAL | PAID
+  paidAmount      Float             @default(0)
+  paymentMethod   String?
+  readyNotifiedAt DateTime?
+  checkedInAt     DateTime          @default(now())
+  completedAt     DateTime?
+  updatedAt       DateTime          @updatedAt
+  lineItems       JobLineItem[]
+  notifications   NotificationLog[]
+
+  @@index([status])
+  @@index([mechanicId])
+  @@index([customerId])
+}
+
+model JobLineItem {
+  id                String   @id @default(cuid())
+  jobCardId         String
+  jobCard           JobCard  @relation(fields: [jobCardId], references: [id], onDelete: Cascade)
+  type              String   // PART | LABOR
+  partId            String?
+  part              Part?    @relation(fields: [partId], references: [id])
+  description       String
+  quantity          Float    @default(1)
+  unitPrice         Float
+  totalPrice        Float
+  approved          Boolean  @default(true)
+  deductedFromStock Boolean  @default(false)
+  createdAt         DateTime @default(now())
+}
+
+model NotificationLog {
+  id                String   @id @default(cuid())
+  jobCardId         String?
+  jobCard           JobCard? @relation(fields: [jobCardId], references: [id], onDelete: SetNull)
+  customerId        String
+  customer          Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  channel           String   // SMS | WHATSAPP
+  recipientPhone    String
+  templateType      String   // CAR_READY | ESTIMATE_APPROVAL | SERVICE_REMINDER | CHECK_IN
+  messageBody       String
+  status            String   // DEMO_SENT | SENT | FAILED
+  providerMessageId String?
+  errorMessage      String?
+  createdAt         DateTime @default(now())
+}
+
+model WorkshopSettings {
+  id               String  @id @default("default")
+  shopName         String  @default("AutoCare Pro Service Center")
+  shopPhone        String  @default("+1 (555) 234-5678")
+  shopAddress      String  @default("420 Motorway Blvd, Suite 100")
+  currencySymbol   String  @default("$")
+  currencyCode     String  @default("USD")
+  defaultTaxRate   Float   @default(8.5)
+  laborHourlyRate  Float   @default(85.0)
+  autoNotifyReady  Boolean @default(true)
+}

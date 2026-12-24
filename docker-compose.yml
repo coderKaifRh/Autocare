@@ -1,0 +1,20 @@
+services:
+  autocare-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: autocare-pro
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: "file:/app/data/prod.db"
+      NODE_ENV: "production"
+    volumes:
+      - autocare_data:/app/data
+
+volumes:
+  autocare_data:
