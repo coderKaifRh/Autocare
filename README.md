@@ -17,7 +17,7 @@ AutoCare Pro is a responsive full-stack web application for automotive repair sh
 ## Tech Stack
 
 - **Framework:** Next.js `16.5.1` (App Router, TypeScript, Tailwind CSS v4)
-- **Database:** SQLite via Prisma ORM (`6.19.3`) with indexed schema and migrations
+- **Database:** PostgreSQL via Prisma ORM (`6.19.3`) with indexed schema and migrations (Vercel Postgres / Neon / Docker Postgres ready)
 - **Auth & Security:** HMAC-SHA256 signed `HttpOnly` session cookies, `bcryptjs` password hashing, sliding-window login rate limiting, and per-role RBAC + mechanic ownership isolation
 - **Messaging:** Automated Twilio SMS / Meta WhatsApp Cloud API + 1-click WhatsApp Web (`wa.me`) links
 

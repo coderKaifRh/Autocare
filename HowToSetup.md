@@ -5,7 +5,7 @@ Copy `.env.example` to `.env` (`cp .env.example .env`) **before** building or st
 
 | Variable | Required | Description |
 | --- | --- | --- |
-| `DATABASE_URL` | Yes | SQLite path (`file:./dev.db`, or `file:/app/data/prod.db` in Docker). |
+| `DATABASE_URL` | Yes | PostgreSQL connection string (`postgresql://user:pass@host:5432/autocare?sslmode=require`). |
 | `APP_BASE_URL` | Yes | Public app URL (e.g. `http://localhost:3000` or your domain). |
 | `APP_SECRET` | Yes | **32+ char** random HMAC signing secret (required in production; app throws on auth calls if missing/short). |
 | `NOTIFICATION_MODE` | No | `demo` (log locally) or `live` (Twilio / Meta WhatsApp Cloud API). |
@@ -32,15 +32,27 @@ npm run build
 pm2 start npm --name "autocare-pro" -- start
 ```
 
-## 4. Target 2 — Docker & Docker Compose
-**Important:** Create `.env` with `APP_SECRET` (32+ chars) before starting; `docker-compose.yml` sets `env_file` `required: false`, so the app will fail on the first auth call in production if `APP_SECRET` is omitted.
+## 4. Target 2 — Vercel Deployment (Serverless + Neon / Vercel Postgres)
+1. Go to `vercel.com/new` and import your GitHub repository (`coderKaifRh/Autocare`).
+2. Add a PostgreSQL database (via **Vercel Storage → Neon/Postgres** or **Supabase**) so `DATABASE_URL` is set.
+3. Add Environment Variables in Vercel Project Settings:
+   - `DATABASE_URL` (from your Postgres provider)
+   - `APP_SECRET` (32+ random characters)
+   - `APP_BASE_URL` (your `https://...vercel.app` URL)
+   - `NOTIFICATION_MODE` (`demo` or `live`)
+4. Set **Build Command** to:
+   ```bash
+   npx prisma migrate deploy && npm run db:seed && npm run build
+   ```
+5. Click **Deploy** — Vercel runs migrations, seeds the initial accounts (`aaa`/`aaa`, `ddd`/`ddd`, `mmm`/`mmm`), and launches the app.
+
+## 5. Target 3 — Docker & Docker Compose
+**Important:** Create `.env` with `APP_SECRET` (32+ chars) before starting; `docker-compose.yml` starts PostgreSQL 16 + the Next.js container.
 ```bash
 cp .env.example .env   # set APP_SECRET (32+ chars) and APP_BASE_URL
 docker compose up -d --build
-# Seed runs idempotently on startup (tsx is included in the image); you can also run manually:
-docker compose exec autocare-app npm run db:seed
 ```
-`Dockerfile` runs `npx prisma migrate deploy && npm run db:seed && npm run start` and persists SQLite in volume `autocare_data` (`/app/data/prod.db`).
+`Dockerfile` runs `npx prisma migrate deploy && npm run db:seed && npm run start` automatically.
 
 ## 5. First Admin Login & Branding
 - Open `/login`. Seeded demo accounts: **Admin** `aaa` / `aaa`, **Advisor** `ddd` / `ddd`, **Mechanic** `mmm` / `mmm` (rotate before production).
