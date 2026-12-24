@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/auth";
 import { calculateJobTotals } from "@/lib/calculations";
 import { sendCustomerNotification } from "@/lib/notifications";
+import { restoreJobPartsOnCancel } from "@/lib/jobService";
 
 const VALID_STATUSES = new Set([
   "CHECKED_IN",
@@ -166,20 +167,7 @@ export async function PATCH(
 
     // Restore deducted parts stock if job is cancelled
     if (body.status === "CANCELLED" && existing.status !== "CANCELLED") {
-      await prisma.$transaction(async (tx) => {
-        for (const item of existing.lineItems) {
-          if (item.deductedFromStock && item.partId) {
-            await tx.part.update({
-              where: { id: item.partId },
-              data: { quantityInStock: { increment: Math.ceil(item.quantity) } },
-            });
-            await tx.jobLineItem.update({
-              where: { id: item.id },
-              data: { deductedFromStock: false },
-            });
-          }
-        }
-      });
+      await restoreJobPartsOnCancel(id);
     }
 
     const updated = await prisma.jobCard.update({

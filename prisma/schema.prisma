@@ -54,6 +54,8 @@ model Vehicle {
   nextServiceMileage Int?
   createdAt          DateTime  @default(now())
   jobCards           JobCard[]
+
+  @@index([customerId])
 }
 
 model Bay {
@@ -84,13 +86,13 @@ model JobCard {
   id              String            @id @default(cuid())
   jobNumber       String            @unique
   customerId      String
-  customer        Customer          @relation(fields: [customerId], references: [id])
+  customer        Customer          @relation(fields: [customerId], references: [id], onDelete: Restrict)
   vehicleId       String
-  vehicle         Vehicle           @relation(fields: [vehicleId], references: [id])
+  vehicle         Vehicle           @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
   mechanicId      String?
-  mechanic        User?             @relation("MechanicJobs", fields: [mechanicId], references: [id])
+  mechanic        User?             @relation("MechanicJobs", fields: [mechanicId], references: [id], onDelete: SetNull)
   bayId           String?
-  bay             Bay?              @relation(fields: [bayId], references: [id])
+  bay             Bay?              @relation(fields: [bayId], references: [id], onDelete: SetNull)
   status          String            @default("CHECKED_IN") // CHECKED_IN | DIAGNOSING | AWAITING_APPROVAL | IN_PROGRESS | READY | COMPLETED | CANCELLED
   priority        String            @default("NORMAL") // NORMAL | URGENT
   complaint       String
@@ -113,6 +115,8 @@ model JobCard {
   @@index([status])
   @@index([mechanicId])
   @@index([customerId])
+  @@index([vehicleId])
+  @@index([bayId])
 }
 
 model JobLineItem {
@@ -121,7 +125,7 @@ model JobLineItem {
   jobCard           JobCard  @relation(fields: [jobCardId], references: [id], onDelete: Cascade)
   type              String   // PART | LABOR
   partId            String?
-  part              Part?    @relation(fields: [partId], references: [id])
+  part              Part?    @relation(fields: [partId], references: [id], onDelete: Restrict)
   description       String
   quantity          Float    @default(1)
   unitPrice         Float
@@ -129,6 +133,9 @@ model JobLineItem {
   approved          Boolean  @default(true)
   deductedFromStock Boolean  @default(false)
   createdAt         DateTime @default(now())
+
+  @@index([jobCardId])
+  @@index([partId])
 }
 
 model NotificationLog {
@@ -141,10 +148,13 @@ model NotificationLog {
   recipientPhone    String
   templateType      String   // CAR_READY | ESTIMATE_APPROVAL | SERVICE_REMINDER | CHECK_IN
   messageBody       String
-  status            String   // DEMO_SENT | SENT | FAILED
+  status            String   // SENT | FAILED
   providerMessageId String?
   errorMessage      String?
   createdAt         DateTime @default(now())
+
+  @@index([customerId])
+  @@index([jobCardId])
 }
 
 model WorkshopSettings {

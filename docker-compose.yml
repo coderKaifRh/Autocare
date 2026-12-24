@@ -4,13 +4,13 @@ services:
     container_name: autocare-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_USER: autocare
-      POSTGRES_PASSWORD: autocare_password
-      POSTGRES_DB: autocare
+      POSTGRES_USER: ${POSTGRES_USER:-autocare}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-autocare_password}
+      POSTGRES_DB: ${POSTGRES_DB:-autocare}
     volumes:
       - autocare_pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U autocare -d autocare"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-autocare} -d ${POSTGRES_DB:-autocare}"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -30,7 +30,9 @@ services:
       - path: .env
         required: false
     environment:
-      DATABASE_URL: "postgresql://autocare:autocare_password@postgres:5432/autocare"
+      DATABASE_URL: "postgresql://${POSTGRES_USER:-autocare}:${POSTGRES_PASSWORD:-autocare_password}@postgres:5432/${POSTGRES_DB:-autocare}"
+      APP_SECRET: ${APP_SECRET:?Set APP_SECRET (32+ chars) in .env}
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:3000}
       NODE_ENV: "production"
 
 volumes:

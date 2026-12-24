@@ -6,8 +6,14 @@ const prisma = new PrismaClient();
 async function main() {
   if ((await prisma.user.count()) > 0) return;
 
-  await prisma.workshopSettings.create({
-    data: {
+  const isDemoMode =
+    (process.env.NOTIFICATION_MODE || "demo").toLowerCase() === "demo" ||
+    process.env.SEED_DEMO === "true";
+
+  await prisma.workshopSettings.upsert({
+    where: { id: "default" },
+    update: {},
+    create: {
       id: "default",
       shopName: "AutoCare Pro Service Center",
       shopPhone: "+1 (555) 234-5678",
@@ -20,8 +26,14 @@ async function main() {
     },
   });
 
+  if (!isDemoMode && !process.env.SEED_ADMIN_PASSWORD) {
+    console.log("Skipping demo user seed (set SEED_DEMO=true or SEED_ADMIN_PASSWORD).");
+    return;
+  }
+
+  const adminPass = process.env.SEED_ADMIN_PASSWORD || "aaa";
   const [hAdmin, hAdv, hMech] = await Promise.all([
-    bcrypt.hash("aaa", 10),
+    bcrypt.hash(adminPass, 10),
     bcrypt.hash("ddd", 10),
     bcrypt.hash("mmm", 10),
   ]);

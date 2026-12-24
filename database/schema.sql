@@ -168,6 +168,9 @@ CREATE INDEX "Customer_name_idx" ON "Customer"("name");
 CREATE UNIQUE INDEX "Vehicle_plateNumber_key" ON "Vehicle"("plateNumber");
 
 -- CreateIndex
+CREATE INDEX "Vehicle_customerId_idx" ON "Vehicle"("customerId");
+
+-- CreateIndex
 CREATE UNIQUE INDEX "Bay_name_key" ON "Bay"("name");
 
 -- CreateIndex
@@ -184,6 +187,24 @@ CREATE INDEX "JobCard_mechanicId_idx" ON "JobCard"("mechanicId");
 
 -- CreateIndex
 CREATE INDEX "JobCard_customerId_idx" ON "JobCard"("customerId");
+
+-- CreateIndex
+CREATE INDEX "JobCard_vehicleId_idx" ON "JobCard"("vehicleId");
+
+-- CreateIndex
+CREATE INDEX "JobCard_bayId_idx" ON "JobCard"("bayId");
+
+-- CreateIndex
+CREATE INDEX "JobLineItem_jobCardId_idx" ON "JobLineItem"("jobCardId");
+
+-- CreateIndex
+CREATE INDEX "JobLineItem_partId_idx" ON "JobLineItem"("partId");
+
+-- CreateIndex
+CREATE INDEX "NotificationLog_customerId_idx" ON "NotificationLog"("customerId");
+
+-- CreateIndex
+CREATE INDEX "NotificationLog_jobCardId_idx" ON "NotificationLog"("jobCardId");
 
 -- AddForeignKey
 ALTER TABLE "Vehicle" ADD CONSTRAINT "Vehicle_customerId_fkey" FOREIGN KEY ("customerId") REFERENCES "Customer"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -204,11 +225,10 @@ ALTER TABLE "JobCard" ADD CONSTRAINT "JobCard_bayId_fkey" FOREIGN KEY ("bayId") 
 ALTER TABLE "JobLineItem" ADD CONSTRAINT "JobLineItem_jobCardId_fkey" FOREIGN KEY ("jobCardId") REFERENCES "JobCard"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "JobLineItem" ADD CONSTRAINT "JobLineItem_partId_fkey" FOREIGN KEY ("partId") REFERENCES "Part"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "JobLineItem" ADD CONSTRAINT "JobLineItem_partId_fkey" FOREIGN KEY ("partId") REFERENCES "Part"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "NotificationLog" ADD CONSTRAINT "NotificationLog_jobCardId_fkey" FOREIGN KEY ("jobCardId") REFERENCES "JobCard"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "NotificationLog" ADD CONSTRAINT "NotificationLog_customerId_fkey" FOREIGN KEY ("customerId") REFERENCES "Customer"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-
