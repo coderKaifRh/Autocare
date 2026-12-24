@@ -6,7 +6,7 @@ AutoCare Pro is a responsive full-stack web application for automotive repair sh
 
 ## Live Preview
 
-- **Live Demo URL:** https://flying-routines-insights-proudly.trycloudflare.com
+- **Live Demo URL:** https://autocare-eight-olive.vercel.app
 - **Demo Accounts:**
   - **Admin:** `aaa` / `aaa` (full access including Workshop Settings)
   - **Service Advisor:** `ddd` / `ddd` (job cards, billing, inventory, customers, notifications)
