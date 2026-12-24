@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { AppShell } from "@/components/AppShell";
+import { AppShell, useCurrentUser } from "@/components/AppShell";
 import { StatusBadge } from "@/components/StatusBadge";
 import {
   Wrench,
@@ -87,6 +87,16 @@ interface DashboardData {
 }
 
 export default function DashboardPage() {
+  return (
+    <AppShell>
+      <DashboardContent />
+    </AppShell>
+  );
+}
+
+function DashboardContent() {
+  const user = useCurrentUser();
+  const isMechanic = user?.role === "MECHANIC";
   const [data, setData] = useState<DashboardData | null>(null);
   const [toast, setToast] = useState("");
 
@@ -123,8 +133,7 @@ export default function DashboardPage() {
   const sym = data?.settings?.currencySymbol || "$";
 
   return (
-    <AppShell>
-      <div className="space-y-6">
+    <div className="space-y-6">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
@@ -132,18 +141,22 @@ export default function DashboardPage() {
               {data?.settings?.shopName || "Workshop Command Center"}
             </h1>
             <p className="text-sm text-slate-500 mt-0.5">
-              Live overview of bays, active job cards, parts stock, and customer alerts.
+              {isMechanic
+                ? "Your assigned job cards, service bays, and parts availability."
+                : "Live overview of bays, active job cards, parts stock, and customer alerts."}
             </p>
           </div>
-          <div className="flex items-center gap-2.5">
-            <Link
-              href="/jobs?new=1"
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg shadow-sm transition-colors"
-            >
-              <Plus className="w-4 h-4" />
-              New Job Card
-            </Link>
-          </div>
+          {!isMechanic && (
+            <div className="flex items-center gap-2.5">
+              <Link
+                href="/jobs?new=1"
+                className="inline-flex items-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg shadow-sm transition-colors"
+              >
+                <Plus className="w-4 h-4" />
+                New Job Card
+              </Link>
+            </div>
+          )}
         </div>
 
         {toast && (
@@ -197,19 +210,21 @@ export default function DashboardPage() {
             </Link>
           </div>
 
-          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs">
-            <div className="flex items-center justify-between text-slate-500 text-xs font-semibold uppercase tracking-wider">
-              Open Receivables
-              <DollarSign className="w-4 h-4 text-slate-700" />
+          {!isMechanic && (
+            <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs">
+              <div className="flex items-center justify-between text-slate-500 text-xs font-semibold uppercase tracking-wider">
+                Open Receivables
+                <DollarSign className="w-4 h-4 text-slate-700" />
+              </div>
+              <div className="mt-2 text-3xl font-bold text-slate-900">
+                {data ? `${sym}${data.kpis.pendingRevenue.toLocaleString()}` : "—"}
+              </div>
+              <div className="mt-1 text-xs text-slate-500">
+                Collected: {sym}
+                {data?.kpis.paidRevenue.toLocaleString() ?? "0"}
+              </div>
             </div>
-            <div className="mt-2 text-3xl font-bold text-slate-900">
-              {data ? `${sym}${data.kpis.pendingRevenue.toLocaleString()}` : "—"}
-            </div>
-            <div className="mt-1 text-xs text-slate-500">
-              Collected: {sym}
-              {data?.kpis.paidRevenue.toLocaleString() ?? "0"}
-            </div>
-          </div>
+          )}
         </div>
 
         {/* Bay Occupancy */}
@@ -383,78 +398,81 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            {/* Maintenance Reminders */}
-            <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-              <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
-                <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
-                  <Clock className="w-4 h-4 text-blue-600" />
-                  Service Due Reminders
-                </h2>
-              </div>
-              <div className="divide-y divide-slate-100">
-                {data?.vehiclesDue.map((v) => (
-                  <div
-                    key={v.id}
-                    className="px-5 py-3 flex items-center justify-between gap-2 text-xs"
-                  >
-                    <div>
-                      <div className="font-semibold text-slate-900">
-                        {v.customer.name} • {v.plateNumber}
-                      </div>
-                      <div className="text-slate-500">
-                        {v.year} {v.make} {v.model}
-                      </div>
-                    </div>
-                    <button
-                      onClick={() => sendReminder(v)}
-                      className="px-2.5 py-1.5 rounded-md bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold flex items-center gap-1 shrink-0"
+            {/* Maintenance Reminders (Admin/Advisor only) */}
+            {!isMechanic && (
+              <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+                <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+                  <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+                    <Clock className="w-4 h-4 text-blue-600" />
+                    Service Due Reminders
+                  </h2>
+                </div>
+                <div className="divide-y divide-slate-100">
+                  {data?.vehiclesDue.map((v) => (
+                    <div
+                      key={v.id}
+                      className="px-5 py-3 flex items-center justify-between gap-2 text-xs"
                     >
-                      <Bell className="w-3 h-3" />
-                      Remind
-                    </button>
-                  </div>
-                ))}
-                {data && data.vehiclesDue.length === 0 && (
-                  <div className="p-4 text-xs text-slate-500 text-center">
-                    No vehicles due in the next 14 days.
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Recent Alerts */}
-            <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-              <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
-                <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
-                  <MessageSquare className="w-4 h-4 text-emerald-600" />
-                  Recent SMS / WhatsApp
-                </h2>
-                <Link
-                  href="/notifications"
-                  className="text-xs font-semibold text-blue-600 hover:underline"
-                >
-                  All logs
-                </Link>
-              </div>
-              <div className="divide-y divide-slate-100">
-                {data?.recentNotifications.slice(0, 3).map((n) => (
-                  <div key={n.id} className="px-5 py-3 text-xs">
-                    <div className="flex items-center justify-between font-semibold text-slate-900">
-                      <span>{n.customer.name}</span>
-                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700">
-                        {n.channel} • {n.status}
-                      </span>
+                      <div>
+                        <div className="font-semibold text-slate-900">
+                          {v.customer.name} • {v.plateNumber}
+                        </div>
+                        <div className="text-slate-500">
+                          {v.year} {v.make} {v.model}
+                        </div>
+                      </div>
+                      <button
+                        onClick={() => sendReminder(v)}
+                        className="px-2.5 py-1.5 rounded-md bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold flex items-center gap-1 shrink-0"
+                      >
+                        <Bell className="w-3 h-3" />
+                        Remind
+                      </button>
                     </div>
-                    <p className="text-slate-600 mt-1 line-clamp-2">
-                      {n.messageBody}
-                    </p>
-                  </div>
-                ))}
+                  ))}
+                  {data && data.vehiclesDue.length === 0 && (
+                    <div className="p-4 text-xs text-slate-500 text-center">
+                      No vehicles due in the next 14 days.
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
+            )}
+
+            {/* Recent Alerts (Admin/Advisor only) */}
+            {!isMechanic && (
+              <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+                <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+                  <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+                    <MessageSquare className="w-4 h-4 text-emerald-600" />
+                    Recent SMS / WhatsApp
+                  </h2>
+                  <Link
+                    href="/notifications"
+                    className="text-xs font-semibold text-blue-600 hover:underline"
+                  >
+                    All logs
+                  </Link>
+                </div>
+                <div className="divide-y divide-slate-100">
+                  {data?.recentNotifications.slice(0, 3).map((n) => (
+                    <div key={n.id} className="px-5 py-3 text-xs">
+                      <div className="flex items-center justify-between font-semibold text-slate-900">
+                        <span>{n.customer.name}</span>
+                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700">
+                          {n.channel} • {n.status}
+                        </span>
+                      </div>
+                      <p className="text-slate-600 mt-1 line-clamp-2">
+                        {n.messageBody}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
-    </AppShell>
   );
 }

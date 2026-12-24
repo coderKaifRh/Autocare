@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { AppShell } from "@/components/AppShell";
+import { AppShell, useCurrentUser } from "@/components/AppShell";
 import { AlertTriangle, Package, Plus, Search, X } from "lucide-react";
 
 interface Part {
@@ -19,6 +19,16 @@ interface Part {
 }
 
 export default function InventoryPage() {
+  return (
+    <AppShell>
+      <InventoryContent />
+    </AppShell>
+  );
+}
+
+function InventoryContent() {
+  const user = useCurrentUser();
+  const isMechanic = user?.role === "MECHANIC";
   const [parts, setParts] = useState<Part[]>([]);
   const [search, setSearch] = useState("");
   const [lowOnly, setLowOnly] = useState(false);
@@ -95,7 +105,7 @@ export default function InventoryPage() {
   }
 
   return (
-    <AppShell>
+    <>
       <div className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
@@ -106,13 +116,15 @@ export default function InventoryPage() {
               Stock levels auto-deduct when added to job cards. Low-stock items trigger alerts.
             </p>
           </div>
-          <button
-            onClick={() => setShowAdd(true)}
-            className="inline-flex items-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg shadow-sm"
-          >
-            <Plus className="w-4 h-4" />
-            Add New Part
-          </button>
+          {!isMechanic && (
+            <button
+              onClick={() => setShowAdd(true)}
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg shadow-sm"
+            >
+              <Plus className="w-4 h-4" />
+              Add New Part
+            </button>
+          )}
         </div>
 
         <div className="bg-white p-4 rounded-xl border border-slate-200 flex flex-col sm:flex-row gap-3 items-center justify-between">
@@ -154,10 +166,10 @@ export default function InventoryPage() {
                 <th className="py-3 px-4">SKU</th>
                 <th className="py-3 px-4">Part Name</th>
                 <th className="py-3 px-4">Category / Bin</th>
-                <th className="py-3 px-4 text-right">Cost</th>
+                {!isMechanic && <th className="py-3 px-4 text-right">Cost</th>}
                 <th className="py-3 px-4 text-right">Sell Price</th>
                 <th className="py-3 px-4 text-center">In Stock</th>
-                <th className="py-3 px-4 text-right">Quick Restock</th>
+                {!isMechanic && <th className="py-3 px-4 text-right">Quick Restock</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-sm">
@@ -182,9 +194,11 @@ export default function InventoryPage() {
                         </div>
                       )}
                     </td>
-                    <td className="py-3.5 px-4 text-right text-slate-600">
-                      ${part.costPrice.toFixed(2)}
-                    </td>
+                    {!isMechanic && (
+                      <td className="py-3.5 px-4 text-right text-slate-600">
+                        ${part.costPrice.toFixed(2)}
+                      </td>
+                    )}
                     <td className="py-3.5 px-4 text-right font-semibold text-slate-900">
                       ${part.sellPrice.toFixed(2)}
                     </td>
@@ -199,20 +213,22 @@ export default function InventoryPage() {
                         {part.quantityInStock} (min {part.minStockLevel})
                       </span>
                     </td>
-                    <td className="py-3.5 px-4 text-right space-x-1.5">
-                      <button
-                        onClick={() => restock(part.id, 5)}
-                        className="px-2.5 py-1 text-xs font-semibold rounded bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700"
-                      >
-                        +5
-                      </button>
-                      <button
-                        onClick={() => restock(part.id, 10)}
-                        className="px-2.5 py-1 text-xs font-semibold rounded bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700"
-                      >
-                        +10
-                      </button>
-                    </td>
+                    {!isMechanic && (
+                      <td className="py-3.5 px-4 text-right space-x-1.5">
+                        <button
+                          onClick={() => restock(part.id, 5)}
+                          className="px-2.5 py-1 text-xs font-semibold rounded bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700"
+                        >
+                          +5
+                        </button>
+                        <button
+                          onClick={() => restock(part.id, 10)}
+                          className="px-2.5 py-1 text-xs font-semibold rounded bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700"
+                        >
+                          +10
+                        </button>
+                      </td>
+                    )}
                   </tr>
                 );
               })}
@@ -372,6 +388,6 @@ export default function InventoryPage() {
           </div>
         </div>
       )}
-    </AppShell>
+    </>
   );
 }

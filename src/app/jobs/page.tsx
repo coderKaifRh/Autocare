@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AppShell } from "@/components/AppShell";
+import { AppShell, useCurrentUser } from "@/components/AppShell";
 import { PaymentBadge, StatusBadge } from "@/components/StatusBadge";
 import { Plus, Search, Wrench, X } from "lucide-react";
 
@@ -47,6 +47,16 @@ const STATUS_TABS = [
 ];
 
 export default function JobsPage() {
+  return (
+    <AppShell>
+      <JobsContent />
+    </AppShell>
+  );
+}
+
+function JobsContent() {
+  const user = useCurrentUser();
+  const isMechanic = user?.role === "MECHANIC";
   const router = useRouter();
   const [jobs, setJobs] = useState<JobSummary[]>([]);
   const [statusFilter, setStatusFilter] = useState("ALL");
@@ -156,24 +166,28 @@ export default function JobsPage() {
   }
 
   return (
-    <AppShell>
+    <>
       <div className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-              Digital Job Cards
+              {isMechanic ? "My Assigned Job Cards" : "Digital Job Cards"}
             </h1>
             <p className="text-sm text-slate-500 mt-0.5">
-              Track vehicle check-ins, mechanic assignments, repair estimates, and pickup alerts.
+              {isMechanic
+                ? "Update repair status, diagnosis notes, and parts/labor used."
+                : "Track vehicle check-ins, mechanic assignments, repair estimates, and pickup alerts."}
             </p>
           </div>
-          <button
-            onClick={openNewModal}
-            className="inline-flex items-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg shadow-sm"
-          >
-            <Plus className="w-4 h-4" />
-            New Job Card
-          </button>
+          {!isMechanic && (
+            <button
+              onClick={openNewModal}
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg shadow-sm"
+            >
+              <Plus className="w-4 h-4" />
+              New Job Card
+            </button>
+          )}
         </div>
 
         {/* Filters */}
@@ -479,6 +493,6 @@ export default function JobsPage() {
           </div>
         </div>
       )}
-    </AppShell>
+    </>
   );
 }
